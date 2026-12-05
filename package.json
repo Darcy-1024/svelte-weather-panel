@@ -1,0 +1,26 @@
+{
+  "name": "svelte-weather-panel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A standalone Svelte 5 weather panel and TypeScript UAPI client.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "svelte": "^5.20.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "svelte-check": "^4.4.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.6"
+  }
+}
