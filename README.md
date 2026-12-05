@@ -53,4 +53,8 @@ Import `WeatherPanel` and the client helpers from `src/lib/index.ts`. The compon
 
 Storage keys use the `svelte-weather-panel:` prefix. Requests go directly from the browser to UAPI; the browser's network path determines the IP that UAPI sees.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the Issue → Branch → PR → CI workflow.
+
 Extracted from [Darcy-1024/dcelysion-home](https://github.com/Darcy-1024/dcelysion-home). Released under the [MIT License](LICENSE).
