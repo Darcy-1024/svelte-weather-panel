@@ -1,6 +1,12 @@
 # svelte-weather-panel
 
+[![CI](https://github.com/Darcy-1024/svelte-weather-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/Darcy-1024/svelte-weather-panel/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-FF6B35)](https://darcy-1024.github.io/svelte-weather-panel/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A standalone Svelte 5 weather panel, TypeScript client, and Vite demo.
+
+👉 **[Try the Live Demo](https://darcy-1024.github.io/svelte-weather-panel/)**
 
 - Query [UAPI weather](https://uapis.cn/docs/api-reference/get-misc-weather) by city or let UAPI estimate the city from the request IP. The demo does not request browser geolocation.
 - Display current temperature, humidity, wind, and update time with bundled weather icons and Chinese labels.
