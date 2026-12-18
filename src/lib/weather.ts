@@ -98,6 +98,106 @@ export function saveSelectedCity(city: string): void {
   catch { /* Storage is optional. */ }
 }
 
+export type WeatherControllerState = {
+  weather: Weather | null;
+  weatherSavedAt: number | undefined;
+  weatherBusy: boolean;
+  weatherError: string;
+  selectedCity: string;
+};
+
+export type WeatherControllerOptions = {
+  onChange: (state: WeatherControllerState) => void;
+  fetcher?: typeof fetchWeather;
+  visibilityDocument?: Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>;
+};
+
+export function createWeatherController({
+  onChange,
+  fetcher = fetchWeather,
+  visibilityDocument = typeof document === 'undefined' ? undefined : document,
+}: WeatherControllerOptions) {
+  let state: WeatherControllerState = {
+    weather: null,
+    weatherSavedAt: undefined,
+    weatherBusy: false,
+    weatherError: '',
+    selectedCity: '',
+  };
+  let activeRequest: AbortController | undefined;
+  let disposed = false;
+
+  function update(next: Partial<WeatherControllerState>): void {
+    state = { ...state, ...next };
+    onChange(state);
+  }
+
+  async function loadWeather(city: string, force = false): Promise<void> {
+    if (disposed) return;
+    const previousRequest = activeRequest;
+    activeRequest = undefined;
+    previousRequest?.abort();
+
+    city = city.trim();
+    saveSelectedCity(city);
+    let cached = readWeatherCache(city);
+    // Keep the latest same-city result even when browser storage is unavailable.
+    if (city === state.selectedCity && state.weather && state.weatherSavedAt !== undefined &&
+      (!cached || cached.savedAt < state.weatherSavedAt)) {
+      cached = { data: state.weather, savedAt: state.weatherSavedAt };
+    }
+
+    const needsRequest = force || !cached || Date.now() - cached.savedAt >= CACHE_TTL;
+    const request = needsRequest ? new AbortController() : undefined;
+    activeRequest = request;
+    update({
+      selectedCity: city,
+      weather: cached?.data ?? null,
+      weatherSavedAt: cached?.savedAt,
+      weatherError: '',
+      weatherBusy: needsRequest,
+    });
+    if (!request || activeRequest !== request) return;
+
+    try {
+      const data = await fetcher(city, request.signal);
+      if (activeRequest !== request) return;
+      const savedAt = Date.now();
+      writeWeatherCache(city, data);
+      update({ weather: data, weatherSavedAt: savedAt });
+    } catch (error) {
+      if (activeRequest !== request) return;
+      let message = error instanceof Error ? error.message : String(error);
+      if (cached) message += '。正在显示上次的天气。';
+      update({ weatherError: message });
+    } finally {
+      if (activeRequest === request) {
+        activeRequest = undefined;
+        update({ weatherBusy: false });
+      }
+    }
+  }
+
+  function handleVisibilityChange(): void {
+    if (visibilityDocument?.visibilityState !== 'visible' || activeRequest) return;
+    if (state.weatherSavedAt === undefined || Date.now() - state.weatherSavedAt >= CACHE_TTL) {
+      void loadWeather(state.selectedCity);
+    }
+  }
+
+  visibilityDocument?.addEventListener('visibilitychange', handleVisibilityChange);
+
+  function dispose(): void {
+    disposed = true;
+    visibilityDocument?.removeEventListener('visibilitychange', handleVisibilityChange);
+    const request = activeRequest;
+    activeRequest = undefined;
+    request?.abort();
+  }
+
+  return { loadWeather, dispose };
+}
+
 export type WeatherIcon =
   | 'weather-sun'
   | 'weather-partly-cloudy'

@@ -1,13 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
-    CACHE_TTL,
     WeatherPanel,
-    fetchWeather,
+    createWeatherController,
     readSelectedCity,
-    readWeatherCache,
-    saveSelectedCity,
-    writeWeatherCache,
     type Weather,
   } from './lib';
 
@@ -18,37 +14,32 @@
   let selectedCity = $state('');
   let greetingTime = $state('');
 
-  async function loadWeather(city: string, force = false): Promise<void> {
-    if (weatherBusy) return;
-    selectedCity = city;
-    saveSelectedCity(city);
-    weatherError = '';
-    const cached = readWeatherCache(city);
-    weather = cached?.data ?? null;
-    weatherSavedAt = cached?.savedAt;
-    if (!force && cached && Date.now() - cached.savedAt < CACHE_TTL) return;
+  let controller: ReturnType<typeof createWeatherController> | undefined;
 
-    weatherBusy = true;
-    try {
-      const data = await fetchWeather(city);
-      weather = data;
-      weatherSavedAt = Date.now();
-      writeWeatherCache(city, data);
-    } catch (error) {
-      weatherError = error instanceof Error ? error.message : String(error);
-      if (cached) weatherError += '。正在显示上次的天气。';
-    } finally {
-      weatherBusy = false;
-    }
+  function loadWeather(city: string, force = false): void {
+    void controller?.loadWeather(city, force);
   }
 
   onMount(() => {
     const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     function updateTime() { greetingTime = clock.format(new Date()); }
     updateTime();
-    void loadWeather(readSelectedCity());
+    controller = createWeatherController({
+      onChange(state) {
+        weather = state.weather;
+        weatherSavedAt = state.weatherSavedAt;
+        weatherBusy = state.weatherBusy;
+        weatherError = state.weatherError;
+        selectedCity = state.selectedCity;
+      },
+    });
+    loadWeather(readSelectedCity());
     const timer = window.setInterval(updateTime, 15_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      controller?.dispose();
+      controller = undefined;
+      window.clearInterval(timer);
+    };
   });
 </script>
 
