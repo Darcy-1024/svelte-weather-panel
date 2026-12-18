@@ -7,8 +7,10 @@ import { CACHE_TTL, fetchWeather, formatUpdatedAt, formatWindPower, readSelected
 
 const originalFetch = globalThis.fetch;
 const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+const originalAbortSignalTimeout = AbortSignal.timeout;
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  AbortSignal.timeout = originalAbortSignalTimeout;
   if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
   else Reflect.deleteProperty(globalThis, 'localStorage');
 });
@@ -74,6 +76,12 @@ function abortingFetch(): typeof fetch {
 
 test('timeout aborts fetch after 8 seconds without real waiting', async (context: { mock: { timers: { enable: (options: { apis: string[] }) => void; tick: (ms: number) => void } } }) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
+  AbortSignal.timeout = (ms: number) => {
+    assert.equal(ms, 8000);
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError')), ms);
+    return controller.signal;
+  };
   globalThis.fetch = abortingFetch();
   const result = fetchWeather();
   const rejected = assert.rejects(result, /天气请求超时/);
